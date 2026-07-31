@@ -78,24 +78,17 @@ body {
 main { flex: 1; }
 
 .crew-scroll {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 14px;
-  overflow-x: auto;
   padding: 6px 2px 16px;
-  -webkit-overflow-scrolling: touch;
 }
 
 .crew {
-  display: flex;
-  gap: 14px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  display: contents;
 }
 
 .pirate {
-  flex: 0 0 auto;
-  width: 168px;
   min-height: 194px;
   background: linear-gradient(180deg, var(--parch) 0%, var(--parch-2) 100%);
   color: var(--ink);
@@ -212,8 +205,6 @@ main { flex: 1; }
 
 /* ---- přidat hráče ---- */
 .add-pirate {
-  flex: 0 0 auto;
-  width: 138px;
   min-height: 194px;
   border: 1.5px dashed var(--sea-line);
   border-radius: var(--r);
