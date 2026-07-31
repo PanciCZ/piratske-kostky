@@ -12,10 +12,13 @@ Webová appka na počítání bodů u pirátských kostek. Běží celá v prohl
 - `app.js` — logika (hráči, body, ukládání)
 
 ## Verze
+- **v0.4** — Ostrov lebek: jedním zápisem odečteš body všem ostatním hráčům; přepínač, komu kolo patří.
+- **v0.3** — automatické vyskočení klávesnice na mobilu, přepínač +/− u zadávání.
 - **v0.2** — historie kol u každého hráče, mazání jednotlivých zápisů.
 - **v0.1** — tabulka hráčů, ruční připisování bodů, ukládání v prohlížeči.
 
 ## Co přijde dál
+- Kalkulačka bodů podle pravidel (zadáš kostky a kartu, appka spočítá kolo)
 - Instalace na plochu + běh offline (service worker + manifest)
 - Foťák u hráče a ukládání fotek pro pozdější trénink modelu
 - Automatický výpočet bodů z vyfocené plochy

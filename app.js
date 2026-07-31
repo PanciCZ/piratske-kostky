@@ -1,4 +1,4 @@
-/* Pirátské kostky — lodní účty (v0.2)
+/* Pirátské kostky — lodní účty (v0.4)
    Počítadlo s historií kol. Každý hráč má svůj sloupec a v něm
    seznam zapsaných kol (nejnovější nahoře) + celkový součet.
    Vše se ukládá lokálně v prohlížeči (localStorage).
@@ -9,6 +9,8 @@ const STORAGE_KEY = 'piratske-kostky/v1';
 // ---- stav ----
 let crew = load();
 let activeId = null; // hráč, ke kterému právě připisujeme
+let sign = 1;        // znaménko připisovaného kola (+1 nebo -1)
+let target = 'self'; // 'self' = tomuto hráči, 'others' = všem ostatním (Ostrov lebek)
 
 // ---- prvky ----
 const crewEl  = document.getElementById('crew');
@@ -22,6 +24,11 @@ const sheetTitle   = document.getElementById('sheetTitle');
 const roundInput   = document.getElementById('roundPoints');
 const sheetConfirm = document.getElementById('sheetConfirm');
 const sheetCancel  = document.getElementById('sheetCancel');
+const signToggle   = document.getElementById('signToggle');
+const sheetLabel   = document.getElementById('sheetLabel');
+const sheetHint    = document.getElementById('sheetHint');
+const targetSelf   = document.getElementById('targetSelf');
+const targetOthers = document.getElementById('targetOthers');
 
 // ---- ukládání + migrace starých dat ----
 function load() {
@@ -162,11 +169,46 @@ function openSheet(id) {
   const p = crew.find(x => x.id === id);
   if (!p) return;
   activeId = id;
+  sign = 1;
+  target = 'self';
+  updateSignBtn();
+  updateSheetMode();
   sheetTitle.textContent = p.name;
-  roundInput.value = '0';
+  roundInput.value = '';
   backdrop.hidden = false;
   sheet.hidden = false;
-  setTimeout(() => { roundInput.focus(); roundInput.select(); }, 60);
+  // Focus musí proběhnout hned v gestu klepnutí, jinak na iOS nenaskočí klávesnice.
+  void sheet.offsetHeight; // vynutí přepočet layoutu, ať jde focus spolehlivě
+  roundInput.focus();
+}
+
+function updateSignBtn() {
+  signToggle.textContent = sign < 0 ? '−' : '+';
+  signToggle.classList.toggle('minus', sign < 0);
+}
+
+function toggleSign() {
+  sign = -sign;
+  updateSignBtn();
+  roundInput.focus(); // ať klávesnice zůstane nahoře
+}
+
+function setTarget(t) {
+  target = t;
+  updateSheetMode();
+  roundInput.focus();
+}
+
+function updateSheetMode() {
+  const others = target === 'others';
+  targetSelf.classList.toggle('is-on', !others);
+  targetOthers.classList.toggle('is-on', others);
+  signToggle.hidden = others; // trest ostatním je vždycky mínus
+  sheetLabel.textContent = others ? 'O kolik přijdou ostatní?' : 'Kolik bodů padlo?';
+  sheetHint.textContent = others
+    ? 'Odečte se každému kromě tohoto hráče (Ostrov lebek).'
+    : 'Přepni na − pro odečet bodů (třeba za lebky u soupeřů).';
+  sheetConfirm.textContent = others ? 'Odečíst ostatním' : 'Přičíst kořist';
 }
 
 function closeSheet() {
@@ -177,10 +219,24 @@ function closeSheet() {
 
 function confirmRound() {
   const p = crew.find(x => x.id === activeId);
-  const pts = parseInt(roundInput.value, 10);
+  const mag = parseInt(roundInput.value, 10);
+  const mode = target;
   closeSheet();
-  if (!p || Number.isNaN(pts) || pts === 0) return;
+  if (!p || Number.isNaN(mag) || mag === 0) return;
 
+  // Ostrov lebek: jednou částkou sundáme body všem kromě toho, kdo házel.
+  if (mode === 'others') {
+    const penalty = Math.abs(mag);
+    crew.forEach(other => {
+      if (other.id === p.id) return;
+      other.entries.push({ id: uid(), pts: -penalty });
+    });
+    save();
+    render();
+    return;
+  }
+
+  const pts = sign * Math.abs(mag);
   p.entries.push({ id: uid(), pts });
   save();
   render();
@@ -209,6 +265,9 @@ addBtn.addEventListener('click', addPirate);
 newBtn.addEventListener('click', newVoyage);
 sheetConfirm.addEventListener('click', confirmRound);
 sheetCancel.addEventListener('click', closeSheet);
+signToggle.addEventListener('click', toggleSign);
+targetSelf.addEventListener('click', () => setTarget('self'));
+targetOthers.addEventListener('click', () => setTarget('others'));
 backdrop.addEventListener('click', closeSheet);
 roundInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') confirmRound(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !sheet.hidden) closeSheet(); });
