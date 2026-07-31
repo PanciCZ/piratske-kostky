@@ -1,0 +1,374 @@
+/* ---- Pirátské kostky: lodní účty (v0.1) ----
+   Vzhled: lodní kniha kořisti. Tmavá "obálka" (moře v noci),
+   pergamenové karty hráčů, mosazná čísla jako ražené mince. */
+
+:root {
+  --sea:        #0E1D24;
+  --sea-2:      #143039;
+  --sea-line:   #274952;
+  --brass:      #CBA24A;
+  --brass-lite: #E7C86E;
+  --parch:      #ECE2C8;
+  --parch-2:    #E0D4B4;
+  --parch-edge: #C7B891;
+  --coin:       #7A5A16;   /* barva ražené mosazi na pergamenu */
+  --ink:        #251F14;
+  --ink-soft:   #6A6046;
+  --blood:      #9E3B2C;
+  --bone:       #CBD2CC;
+  --bone-soft:  #82918F;
+
+  --r: 14px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #16323C 0%, transparent 60%),
+    var(--sea);
+  color: var(--bone);
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+
+.ledger {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 28px 18px 40px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- hlavička ---- */
+.masthead { margin-bottom: 20px; }
+
+.eyebrow {
+  font-family: 'Space Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: .28em;
+  font-size: .72rem;
+  color: var(--brass);
+  margin: 0 0 6px;
+}
+
+.masthead h1 {
+  font-weight: 900;
+  font-size: clamp(2.1rem, 8vw, 3.2rem);
+  line-height: .98;
+  letter-spacing: -.01em;
+  margin: 0;
+  color: var(--parch);
+}
+
+.tagline {
+  font-size: .98rem;
+  color: var(--bone-soft);
+  margin: 10px 0 0;
+  max-width: 34ch;
+}
+
+/* ---- posádka (vodorovný pás karet) ---- */
+main { flex: 1; }
+
+.crew-scroll {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 6px 2px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.crew {
+  display: flex;
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pirate {
+  flex: 0 0 auto;
+  width: 168px;
+  min-height: 194px;
+  background: linear-gradient(180deg, var(--parch) 0%, var(--parch-2) 100%);
+  color: var(--ink);
+  border: 1px solid var(--parch-edge);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 16px 14px 14px;
+  position: relative;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+.pirate:focus-visible {
+  outline: 3px solid var(--brass-lite);
+  outline-offset: 3px;
+}
+
+.pirate .name {
+  font-weight: 600;
+  font-size: 1.18rem;
+  line-height: 1.1;
+  margin: 0;
+  padding-right: 24px;   /* místo pro křížek */
+  word-break: break-word;
+}
+
+.pirate .rule {
+  height: 2px;
+  width: 34px;
+  background: var(--brass);
+  border-radius: 2px;
+  margin: 8px 0 10px;
+}
+
+.pirate .log {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  flex: 1;
+  max-height: 108px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pirate .log-entry {
+  width: 100%;
+  text-align: left;
+  font-family: 'Space Mono', monospace;
+  font-size: .82rem;
+  color: var(--ink-soft);
+  background: rgba(0, 0, 0, .045);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.pirate .log-entry:hover { background: rgba(158, 59, 44, .12); color: var(--blood); }
+.pirate .log-entry:focus-visible { outline: 2px solid var(--brass-lite); outline-offset: 1px; }
+
+.pirate .log-empty {
+  font-family: 'Space Mono', monospace;
+  font-size: .72rem;
+  color: var(--ink-soft);
+  opacity: .6;
+  padding: 4px 2px;
+}
+
+.pirate .score {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 2.4rem;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--coin);
+  margin-top: 12px;
+}
+
+.pirate .score-label {
+  font-family: 'Space Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  font-size: .6rem;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+
+.pirate .remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 1.2rem;
+  line-height: 1;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pirate .remove:hover { color: var(--blood); background: rgba(0, 0, 0, .06); }
+
+/* pulz při připsání bodů, jako dopadající mince */
+@keyframes plunder {
+  0%   { transform: scale(1);    color: var(--coin); }
+  30%  { transform: scale(1.14); color: #B5842A; }
+  100% { transform: scale(1);    color: var(--coin); }
+}
+.pirate .score.bump { animation: plunder .5s ease; }
+
+/* ---- přidat hráče ---- */
+.add-pirate {
+  flex: 0 0 auto;
+  width: 138px;
+  min-height: 194px;
+  border: 1.5px dashed var(--sea-line);
+  border-radius: var(--r);
+  background: rgba(255, 255, 255, .02);
+  color: var(--bone-soft);
+  font-family: 'Fraunces', serif;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.add-pirate:hover { border-color: var(--brass); color: var(--brass); }
+.add-pirate:focus-visible { outline: 3px solid var(--brass-lite); outline-offset: 3px; }
+.add-pirate .add-plus { font-size: 2rem; line-height: 1; }
+
+/* ---- prázdný stav ---- */
+.empty {
+  color: var(--bone-soft);
+  text-align: center;
+  padding: 28px 0;
+  font-size: 1.02rem;
+}
+
+/* ---- patička ---- */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--sea-line);
+}
+.new-voyage {
+  font-family: 'Space Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: .78rem;
+  color: var(--bone);
+  background: transparent;
+  border: 1px solid var(--sea-line);
+  border-radius: 999px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+.new-voyage:hover { border-color: var(--blood); color: #E4A99F; }
+.new-voyage:focus-visible { outline: 3px solid var(--brass-lite); outline-offset: 2px; }
+.foot-note {
+  font-family: 'Space Mono', monospace;
+  font-size: .68rem;
+  color: var(--bone-soft);
+  letter-spacing: .05em;
+}
+
+/* ---- panel pro připsání bodů ---- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 14, 17, .6);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  z-index: 10;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  margin: 0 auto;
+  max-width: 480px;
+  background: linear-gradient(180deg, var(--sea-2) 0%, var(--sea) 100%);
+  border: 1px solid var(--sea-line);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, .5);
+  animation: rise .22s ease;
+}
+@keyframes rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.sheet-eyebrow {
+  font-family: 'Space Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: .24em;
+  font-size: .68rem;
+  color: var(--brass);
+  margin: 0 0 4px;
+}
+.sheet-title {
+  font-weight: 900;
+  font-size: 1.7rem;
+  color: var(--parch);
+  margin: 0 0 16px;
+  word-break: break-word;
+}
+.sheet-label {
+  display: block;
+  font-size: 1rem;
+  color: var(--bone);
+  margin-bottom: 8px;
+}
+.sheet-input {
+  width: 100%;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 2rem;
+  text-align: center;
+  color: var(--parch);
+  background: rgba(0, 0, 0, .25);
+  border: 1px solid var(--sea-line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.sheet-input:focus { outline: 2px solid var(--brass); border-color: var(--brass); }
+.sheet-hint {
+  font-size: .84rem;
+  color: var(--bone-soft);
+  margin: 8px 0 18px;
+}
+.sheet-actions {
+  display: flex;
+  gap: 10px;
+}
+.btn-ghost,
+.btn-primary {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  font-family: 'Fraunces', serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--sea-line);
+  color: var(--bone);
+}
+.btn-primary {
+  background: linear-gradient(180deg, var(--brass-lite), var(--brass));
+  border: 1px solid #A9822F;
+  color: #23180A;
+}
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-ghost:focus-visible,
+.btn-primary:focus-visible,
+.remove:focus-visible {
+  outline: 3px solid var(--brass-lite);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}

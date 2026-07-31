@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0E1D24">
+  <title>Pirátské kostky — lodní účty</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ledger">
+    <header class="masthead">
+      <p class="eyebrow">Lodní účty</p>
+      <h1>Pirátské kostky</h1>
+      <p class="tagline">Klepni na jméno a připiš kořist z posledního hodu.</p>
+    </header>
+
+    <main>
+      <div class="crew-scroll">
+        <ol class="crew" id="crew"><!-- hráči se doplní z app.js --></ol>
+        <button class="add-pirate" id="addPirate" type="button">
+          <span class="add-plus" aria-hidden="true">+</span>
+          <span>Přidat hráče</span>
+        </button>
+      </div>
+
+      <p class="empty" id="empty" hidden>Zatím žádná posádka. Přidej prvního piráta.</p>
+    </main>
+
+    <footer class="foot">
+      <button class="new-voyage" id="newVoyage" type="button">Nová hra</button>
+      <span class="foot-note">v0.2 · historie</span>
+    </footer>
+  </div>
+
+  <!-- Panel pro připsání bodů. Sem později foťák + model předvyplní číslo. -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <p class="sheet-eyebrow">Nové kolo</p>
+    <h2 class="sheet-title" id="sheetTitle">Hráč</h2>
+
+    <label class="sheet-label" for="roundPoints">Kolik bodů padlo?</label>
+    <input class="sheet-input" id="roundPoints" type="number" inputmode="numeric" step="1" value="0">
+    <p class="sheet-hint">Můžeš zadat i mínus, když opravuješ překlep.</p>
+
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="sheetCancel" type="button">Zrušit</button>
+      <button class="btn-primary" id="sheetConfirm" type="button">Přičíst kořist</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
