@@ -1,4 +1,4 @@
-/* Pirátské kostky — lodní účty (v0.10)
+/* Pirátské kostky — lodní účty (v0.11)
    Počítadlo s historií kol. Každý hráč má svůj sloupec a v něm
    seznam zapsaných kol (nejnovější nahoře) + celkový součet.
    Vše se ukládá lokálně v prohlížeči (localStorage).
@@ -8,6 +8,7 @@ const STORAGE_KEY = 'piratske-kostky/v1';
 const GOAL_KEY = 'piratske-kostky/goal';
 const ADV_KEY = 'piratske-kostky/advanced';
 const CARDS_KEY = 'piratske-kostky/cards';
+const SHIPMODE_KEY = 'piratske-kostky/shipmode';
 const SYMBOLS = [
   { key: 'coin',    name: 'Zlatá mince' },
   { key: 'diamond', name: 'Diamant' },
@@ -17,7 +18,7 @@ const SYMBOLS = [
   { key: 'skull',   name: 'Lebka' },
 ];
 const CARDS = [
-  { id: 'pirat',   name: 'Pirát ×2' },
+  { id: 'pirat',   name: 'Pirát' },
   { id: 'coin',    name: '+1 mince' },
   { id: 'diamond', name: '+1 diamant' },
   { id: 'zoo',     name: 'Zoo (zvířata)' },
@@ -42,8 +43,9 @@ let goal = loadGoal(); // počet bodů potřebných k výhře
 let ended = false;     // konec hry (po rozhodujícím kole) vyhlášen?
 let advanced = loadAdvanced(); // pokročilý režim (kalkulačka z kostek)
 let cardsPerRound = loadCards(); // kolik karet se hraje na kolo
+let shipMode = loadShipMode();   // 'void' = nepovedená loď ruší kolo, 'penalty' = jen odečte bonus
 let counts = { coin: 0, diamond: 0, monkey: 0, parrot: 0, sabre: 0, skull: 0 };
-let selectedCards = []; // karty vybrané pro aktuální kolo
+let selectedCards = []; // karty vybrané pro aktuální kolo (id se může opakovat)
 
 // ---- prvky ----
 const crewEl  = document.getElementById('crew');
@@ -77,6 +79,7 @@ const goalInput    = document.getElementById('goalInput');
 const modeBasic    = document.getElementById('modeBasic');
 const modeAdvanced = document.getElementById('modeAdvanced');
 const cardsSeg     = document.getElementById('cardsSeg');
+const shipSeg      = document.getElementById('shipSeg');
 const settingsDone = document.getElementById('settingsDone');
 
 // ---- ukládání + migrace starých dat ----
@@ -118,7 +121,7 @@ function loadGoal() {
 function saveGoal() {
   try { localStorage.setItem(GOAL_KEY, String(goal)); } catch (e) {}
 }
-// ---- počet karet na kolo (zatím jen uloženo pro budoucí kartový systém) ----
+// ---- počet karet na kolo ----
 function loadCards() {
   try {
     const n = parseInt(localStorage.getItem(CARDS_KEY), 10);
@@ -128,6 +131,18 @@ function loadCards() {
 }
 function saveCards() {
   try { localStorage.setItem(CARDS_KEY, String(cardsPerRound)); } catch (e) {}
+}
+
+// ---- chování nepovedené lodi ----
+function loadShipMode() {
+  try {
+    const v = localStorage.getItem(SHIPMODE_KEY);
+    if (v === 'void' || v === 'penalty') return v;
+  } catch (e) {}
+  return 'void';
+}
+function saveShipMode() {
+  try { localStorage.setItem(SHIPMODE_KEY, shipMode); } catch (e) {}
 }
 
 // ---- rozhodující kolo / konec hry ----
@@ -203,22 +218,21 @@ function changeCount(key, delta) {
 
 function buildCards() {
   calcCards.innerHTML = CARDS.map(c =>
-    `<button class="card-chip" type="button" data-card="${c.id}">${c.name}</button>`
+    `<button class="card-chip" type="button" data-card="${c.id}">${c.name}<span class="chip-count" data-count="${c.id}" hidden></span></button>`
   ).join('');
   calcCards.addEventListener('click', (ev) => {
     const b = ev.target.closest('.card-chip');
-    if (b) toggleCard(b.dataset.card);
+    if (b) tapCard(b.dataset.card);
   });
 }
 
-function toggleCard(id) {
-  const i = selectedCards.indexOf(id);
-  if (i >= 0) {
-    selectedCards.splice(i, 1);
-  } else {
-    selectedCards.push(id);
-    while (selectedCards.length > cardsPerRound) selectedCards.shift();
-  }
+function tapCard(id) {
+  const otherCount = selectedCards.filter(x => x !== id).length;
+  const maxForCard = cardsPerRound - otherCount;
+  let k = selectedCards.filter(x => x === id).length + 1;
+  if (k > maxForCard) k = 0; // za maximem se přetočí zpátky na nulu
+  selectedCards = selectedCards.filter(x => x !== id);
+  for (let n = 0; n < k; n++) selectedCards.push(id);
   updateCalc();
 }
 
@@ -228,9 +242,15 @@ function updateCalc() {
     if (el) el.textContent = counts[s.key];
   });
 
-  // zvýraznění vybraných karet
+  // zvýraznění vybraných karet a jejich počet
   calcCards.querySelectorAll('.card-chip').forEach(b => {
-    b.classList.toggle('is-on', selectedCards.includes(b.dataset.card));
+    const k = selectedCards.filter(x => x === b.dataset.card).length;
+    b.classList.toggle('is-on', k > 0);
+    const badge = b.querySelector('.chip-count');
+    if (badge) {
+      badge.hidden = k < 2;
+      badge.textContent = k;
+    }
   });
 
   // Ostrov lebek nabídneme jen při 4+ lebkách
@@ -274,18 +294,20 @@ function calcScore(c, mergeAnimals) {
 // Kolik lebek platí (kostky + lebkové karty).
 function effectiveSkulls() {
   let s = counts.skull;
-  if (selectedCards.includes('skull1')) s += 1;
-  if (selectedCards.includes('skull2')) s += 2;
+  s += selectedCards.filter(x => x === 'skull1').length;
+  s += selectedCards.filter(x => x === 'skull2').length * 2;
   return s;
 }
 
 // Výpočet celého kola včetně vybraných karet.
 function computeRound(c, cards) {
+  const count = id => cards.filter(x => x === id).length;
+
   const eff = { ...c }; // efektivní počty = kostky + symboly z karet
-  if (cards.includes('coin')) eff.coin += 1;
-  if (cards.includes('diamond')) eff.diamond += 1;
-  if (cards.includes('skull1')) eff.skull += 1;
-  if (cards.includes('skull2')) eff.skull += 2;
+  eff.coin += count('coin');
+  eff.diamond += count('diamond');
+  eff.skull += count('skull1');
+  eff.skull += count('skull2') * 2;
 
   const mergeAnimals = cards.includes('zoo');
   const shipId = cards.find(id => SHIPS[id]);
@@ -293,13 +315,16 @@ function computeRound(c, cards) {
 
   let pts;
   if (ship && eff.sabre < ship.req) {
-    pts = -ship.bonus; // nepovedená loď: kolo je 0 a odečte se bonus
+    // nepovedená loď
+    pts = (shipMode === 'penalty')
+      ? calcScore(eff, mergeAnimals) - ship.bonus // kostky zůstanou, odečte se jen bonus
+      : -ship.bonus;                              // ruší celé kolo
   } else {
     pts = calcScore(eff, mergeAnimals);
     if (ship) pts += ship.bonus; // povedená loď přidá bonus
   }
 
-  if (cards.includes('pirat')) pts *= 2;
+  for (let i = count('pirat'); i > 0; i--) pts *= 2; // víc Pirátů = víc zdvojnásobení
   return pts;
 }
 
@@ -497,6 +522,7 @@ function openSettings() {
   goalInput.value = goal;
   updateModeSeg();
   updateCardsSeg();
+  updateShipSeg();
   backdrop.hidden = false;
   settings.hidden = false;
 }
@@ -523,6 +549,16 @@ function setCards(n) {
 function updateCardsSeg() {
   cardsSeg.querySelectorAll('.target-btn').forEach(b => {
     b.classList.toggle('is-on', parseInt(b.dataset.cards, 10) === cardsPerRound);
+  });
+}
+function setShip(mode) {
+  shipMode = mode;
+  saveShipMode();
+  updateShipSeg();
+}
+function updateShipSeg() {
+  shipSeg.querySelectorAll('.target-btn').forEach(b => {
+    b.classList.toggle('is-on', b.dataset.ship === shipMode);
   });
 }
 
@@ -606,6 +642,10 @@ modeAdvanced.addEventListener('click', () => setMode(true));
 cardsSeg.addEventListener('click', (ev) => {
   const b = ev.target.closest('.target-btn');
   if (b) setCards(parseInt(b.dataset.cards, 10));
+});
+shipSeg.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.target-btn');
+  if (b) setShip(b.dataset.ship);
 });
 sheetConfirm.addEventListener('click', confirmRound);
 sheetCancel.addEventListener('click', closeSheet);

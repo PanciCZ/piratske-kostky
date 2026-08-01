@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <div class="ledger">
@@ -37,7 +37,7 @@
         <button class="new-voyage" id="newVoyage" type="button">Nová hra</button>
         <button class="goal-chip" id="settingsBtn" type="button">⚙ Nastavení</button>
       </div>
-      <span class="foot-note">v0.10 · karty</span>
+      <span class="foot-note">v0.11 · karty II</span>
     </footer>
   </div>
 
@@ -102,11 +102,17 @@
       <button class="target-btn" data-cards="3" type="button">3</button>
     </div>
 
+    <p class="set-label">Nepovedená loď</p>
+    <div class="sheet-target" id="shipSeg">
+      <button class="target-btn is-on" data-ship="void" type="button">Ruší kolo</button>
+      <button class="target-btn" data-ship="penalty" type="button">Jen pokuta</button>
+    </div>
+
     <div class="sheet-actions">
       <button class="btn-primary" id="settingsDone" type="button">Hotovo</button>
     </div>
   </section>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
