@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <div class="ledger">
@@ -20,6 +20,7 @@
     </header>
 
     <main>
+      <div class="banner" id="banner" hidden></div>
       <div class="crew-scroll">
         <ol class="crew" id="crew"><!-- hráči se doplní z app.js --></ol>
         <button class="add-pirate" id="addPirate" type="button">
@@ -32,8 +33,11 @@
     </main>
 
     <footer class="foot">
-      <button class="new-voyage" id="newVoyage" type="button">Nová hra</button>
-      <span class="foot-note">v0.4 · ostrov lebek</span>
+      <div class="foot-left">
+        <button class="new-voyage" id="newVoyage" type="button">Nová hra</button>
+        <button class="goal-chip" id="settingsBtn" type="button">⚙ Nastavení</button>
+      </div>
+      <span class="foot-note">v0.10 · karty</span>
     </footer>
   </div>
 
@@ -43,17 +47,32 @@
     <p class="sheet-eyebrow">Nové kolo</p>
     <h2 class="sheet-title" id="sheetTitle">Hráč</h2>
 
-    <div class="sheet-target" id="sheetTarget">
-      <button class="target-btn is-on" id="targetSelf" type="button">Tomuto hráči</button>
-      <button class="target-btn" id="targetOthers" type="button">Všem ostatním</button>
+    <div class="basic-entry" id="basicEntry">
+      <div class="sheet-target" id="sheetTarget">
+        <button class="target-btn is-on" id="targetSelf" type="button">Tomuto hráči</button>
+        <button class="target-btn" id="targetOthers" type="button">Všem ostatním</button>
+      </div>
+
+      <label class="sheet-label" id="sheetLabel" for="roundPoints">Kolik bodů padlo?</label>
+      <div class="sheet-entry">
+        <button class="sign-toggle" id="signToggle" type="button" aria-label="Přepnout plus a mínus">+</button>
+        <input class="sheet-input" id="roundPoints" type="number" inputmode="numeric" step="1" placeholder="0">
+      </div>
+      <p class="sheet-hint" id="sheetHint">Přepni na − pro odečet bodů (třeba za lebky u soupeřů).</p>
     </div>
 
-    <label class="sheet-label" id="sheetLabel" for="roundPoints">Kolik bodů padlo?</label>
-    <div class="sheet-entry">
-      <button class="sign-toggle" id="signToggle" type="button" aria-label="Přepnout plus a mínus">+</button>
-      <input class="sheet-input" id="roundPoints" type="number" inputmode="numeric" step="1" placeholder="0">
+    <div class="calc" id="calc" hidden>
+      <div class="calc-rows" id="calcRows"></div>
+
+      <p class="calc-cards-label">Karta na kolo</p>
+      <div class="calc-cards" id="calcCards"></div>
+
+      <label class="island-check" id="islandRow" hidden>
+        <input type="checkbox" id="islandCheck"> Jelo se na Ostrov lebek (soupeři ztrácí body)
+      </label>
+
+      <p class="calc-total">Kolo: <strong id="calcTotal">0</strong> b.</p>
     </div>
-    <p class="sheet-hint" id="sheetHint">Přepni na − pro odečet bodů (třeba za lebky u soupeřů).</p>
 
     <div class="sheet-actions">
       <button class="btn-ghost" id="sheetCancel" type="button">Zrušit</button>
@@ -61,6 +80,33 @@
     </div>
   </section>
 
-  <script src="app.js"></script>
+  <section class="sheet" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <p class="sheet-eyebrow">Nastavení</p>
+    <h2 class="sheet-title" id="settingsTitle">Nastavení hry</h2>
+
+    <label class="set-label" for="goalInput">Hraje se na body</label>
+    <div class="sheet-entry">
+      <input class="sheet-input" id="goalInput" type="number" inputmode="numeric" step="100" placeholder="6000">
+    </div>
+
+    <p class="set-label">Režim zápisu</p>
+    <div class="sheet-target" id="modeSeg">
+      <button class="target-btn is-on" id="modeBasic" type="button">Základní</button>
+      <button class="target-btn" id="modeAdvanced" type="button">Pokročilý</button>
+    </div>
+
+    <p class="set-label">Karet na kolo</p>
+    <div class="sheet-target" id="cardsSeg">
+      <button class="target-btn is-on" data-cards="1" type="button">1</button>
+      <button class="target-btn" data-cards="2" type="button">2</button>
+      <button class="target-btn" data-cards="3" type="button">3</button>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn-primary" id="settingsDone" type="button">Hotovo</button>
+    </div>
+  </section>
+
+  <script src="app.js?v=10"></script>
 </body>
 </html>
