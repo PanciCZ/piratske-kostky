@@ -1,4 +1,4 @@
-/* Pirátské kostky — lodní účty (v0.12)
+/* Pirátské kostky — lodní účty (v0.13)
    Počítadlo s historií kol. Každý hráč má svůj sloupec a v něm
    seznam zapsaných kol (nejnovější nahoře) + celkový součet.
    Vše se ukládá lokálně v prohlížeči (localStorage).
@@ -323,22 +323,31 @@ function computeRound(c, cards) {
   // základ z kostek: kombinace + mince/diamanty + truhla (truhla jen z hozených kostek)
   const base = busted ? 0 : calcScore(eff, mergeAnimals) + fullChestBonus(c, mergeAnimals);
 
-  // flotila: každou loď odrážíš zvlášť podle mečů; bust potopí všechny naráz
-  const ships = cards.filter(id => SHIPS[id]).map(id => SHIPS[id]);
-  let shipDelta = 0;
-  let anyFail = false;
+  // flotila: meče se rozdělují mezi lodě, na každou zvlášť; bráníme nejdřív ty největší
+  const ships = cards.filter(id => SHIPS[id]).map(id => SHIPS[id]).sort((a, b) => b.req - a.req);
+  let remaining = busted ? 0 : eff.sabre;
+  let repelled = 0; // bonus za odražené lodě
+  let failed = 0;   // bonus za neubráněné lodě
   ships.forEach(ship => {
-    if (!busted && eff.sabre >= ship.req) {
-      shipDelta += ship.bonus; // loď odražena
+    if (remaining >= ship.req) {
+      remaining -= ship.req;
+      repelled += ship.bonus;
     } else {
-      shipDelta -= ship.bonus; // neubráněná loď
-      anyFail = true;
+      failed += ship.bonus;
     }
   });
 
-  // v oficiálním režimu nepovedená loď ruší body z kostek; v domácím kostky zůstanou
-  const diceKept = ships.length === 0 || !anyFail || shipMode === 'penalty';
-  let pts = (diceKept ? base : 0) + shipDelta;
+  let pts;
+  if (ships.length === 0) {
+    pts = base;
+  } else if (failed > 0) {
+    // aspoň jedna loď neubráněna
+    pts = (shipMode === 'penalty')
+      ? base + repelled - failed // domácí: kostky i odražené lodě zůstanou, pokuty se odečtou
+      : -failed;                 // oficiální: nuluje kostky i odražené bonusy, zůstane jen pokuta
+  } else {
+    pts = base + repelled;       // všechny lodě odraženy
+  }
 
   for (let i = count('pirat'); i > 0; i--) pts *= 2; // víc Pirátů = víc zdvojnásobení
   return pts;
