@@ -1,4 +1,4 @@
-/* Pirátské kostky — lodní účty (v0.11)
+/* Pirátské kostky — lodní účty (v0.12)
    Počítadlo s historií kol. Každý hráč má svůj sloupec a v něm
    seznam zapsaných kol (nejnovější nahoře) + celkový součet.
    Vše se ukládá lokálně v prohlížeči (localStorage).
@@ -253,8 +253,9 @@ function updateCalc() {
     }
   });
 
-  // Ostrov lebek nabídneme jen při 4+ lebkách
-  if (effectiveSkulls() >= 4) {
+  // Ostrov lebek nabídneme jen při 4+ lebkách a bez karty lodi
+  const hasShip = selectedCards.some(id => SHIPS[id]);
+  if (effectiveSkulls() >= 4 && !hasShip) {
     islandRow.hidden = false;
   } else {
     islandRow.hidden = true;
@@ -264,7 +265,7 @@ function updateCalc() {
   calcTotal.textContent = computeRound(counts, selectedCards);
 }
 
-// Bodování kostek podle pravidel.
+// Bodování kostek podle pravidel (bez truhly).
 function calcScore(c, mergeAnimals) {
   if (c.skull >= 3) return 0; // tři a více lebek = nic
 
@@ -276,8 +277,16 @@ function calcScore(c, mergeAnimals) {
     : [c.coin, c.diamond, c.monkey, c.parrot, c.sabre];
   groups.forEach(n => { if (n >= 3) score += combo[Math.min(n, 8)]; });
 
-  // truhla plná pokladů: bodují všechny kostky
-  let productive = c.coin + c.diamond;
+  return score;
+}
+
+// Truhla plná pokladů: 500 bodů, když boduje všech 8 FYZICKÝCH kostek.
+// Počítá se jen z hodů, ne ze symbolů přidaných kartou.
+function fullChestBonus(c, mergeAnimals) {
+  const total = c.coin + c.diamond + c.monkey + c.parrot + c.sabre + c.skull;
+  if (total !== 8 || c.skull > 0) return 0; // musí být 8 kostek a žádná lebka
+
+  let productive = c.coin + c.diamond; // mince a diamanty bodují vždy
   if (mergeAnimals) {
     const animals = c.monkey + c.parrot;
     if (animals >= 3) productive += animals;
@@ -286,9 +295,8 @@ function calcScore(c, mergeAnimals) {
     if (c.parrot >= 3) productive += c.parrot;
   }
   if (c.sabre >= 3) productive += c.sabre;
-  if (productive === 8) score += 500;
 
-  return score;
+  return productive === 8 ? 500 : 0;
 }
 
 // Kolik lebek platí (kostky + lebkové karty).
@@ -310,19 +318,27 @@ function computeRound(c, cards) {
   eff.skull += count('skull2') * 2;
 
   const mergeAnimals = cards.includes('zoo');
-  const shipId = cards.find(id => SHIPS[id]);
-  const ship = shipId ? SHIPS[shipId] : null;
+  const busted = eff.skull >= 3; // tři a více lebek = konec výpravy
 
-  let pts;
-  if (ship && eff.sabre < ship.req) {
-    // nepovedená loď
-    pts = (shipMode === 'penalty')
-      ? calcScore(eff, mergeAnimals) - ship.bonus // kostky zůstanou, odečte se jen bonus
-      : -ship.bonus;                              // ruší celé kolo
-  } else {
-    pts = calcScore(eff, mergeAnimals);
-    if (ship) pts += ship.bonus; // povedená loď přidá bonus
-  }
+  // základ z kostek: kombinace + mince/diamanty + truhla (truhla jen z hozených kostek)
+  const base = busted ? 0 : calcScore(eff, mergeAnimals) + fullChestBonus(c, mergeAnimals);
+
+  // flotila: každou loď odrážíš zvlášť podle mečů; bust potopí všechny naráz
+  const ships = cards.filter(id => SHIPS[id]).map(id => SHIPS[id]);
+  let shipDelta = 0;
+  let anyFail = false;
+  ships.forEach(ship => {
+    if (!busted && eff.sabre >= ship.req) {
+      shipDelta += ship.bonus; // loď odražena
+    } else {
+      shipDelta -= ship.bonus; // neubráněná loď
+      anyFail = true;
+    }
+  });
+
+  // v oficiálním režimu nepovedená loď ruší body z kostek; v domácím kostky zůstanou
+  const diceKept = ships.length === 0 || !anyFail || shipMode === 'penalty';
+  let pts = (diceKept ? base : 0) + shipDelta;
 
   for (let i = count('pirat'); i > 0; i--) pts *= 2; // víc Pirátů = víc zdvojnásobení
   return pts;
